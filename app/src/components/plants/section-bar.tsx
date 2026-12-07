@@ -90,7 +90,8 @@ export function SectionBar({ sections, current, onPick, onPhotos }: SectionBarPr
 const styles = StyleSheet.create({
   scroll: {
     flexGrow: 0,
-    overflowX: 'auto',
+    // Sideways scrolling on the web (a CSS property React Native's types don't know; phones scroll anyway)
+    ...(Platform.OS === 'web' ? ({ overflowX: 'auto' } as object) : null),
   },
   row: {
     alignItems: 'center',
