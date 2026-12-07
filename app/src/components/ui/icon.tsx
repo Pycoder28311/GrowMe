@@ -14,6 +14,8 @@ const ICONS = {
   location: { ios: 'location', android: 'location_on', web: 'location_on' },
   key: { ios: 'key', android: 'key', web: 'key' },
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
+  // Three dots one above the other (on iOS the same dots, turned upright where it is drawn)
+  moreVertical: { ios: 'ellipsis', android: 'more_vert', web: 'more_vert' },
   trash: { ios: 'trash', android: 'delete', web: 'delete' },
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
   heart: { ios: 'heart', android: 'favorite', web: 'favorite' },

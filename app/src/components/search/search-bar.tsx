@@ -25,8 +25,7 @@ import { useSetSearching } from '@/components/layout/page-header';
 import { runCloseHandler, usePostModalOpen } from '@/lib/post-transition';
 import { prefetchPlant } from '@/lib/plants';
 import { rememberPreview } from '@/lib/result-preview';
-import { LensPreview } from '@/components/search/lens-preview';
-import { ResultRowContent, type SearchResult } from '@/components/search/result-row';
+import type { SearchResult } from '@/components/search/result-row';
 import { SearchResults } from '@/components/search/search-results';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
@@ -40,9 +39,7 @@ import {
   TRAVEL_MS,
   iconTravelStartMs,
   placeholderRevealWindow,
-  type Rect,
 } from '@/config/search-motion';
-import { useLensFlight } from '@/lib/flight';
 import { useSearchIndex } from '@/lib/search';
 import { matchSearch } from '@/lib/search-match';
 import { alpha, colors, fontFamily, fontSize, iconSize, radius, size, space } from '@/theme';
@@ -100,7 +97,6 @@ export function TopCorners({ top, onHome }: { top: number; onHome: () => void })
   useEffect(() => setSearching(phase !== 'closed'), [phase, setSearching]);
   const [query, setQuery] = useState('');
   const [keyboard, setKeyboard] = useState(0);
-  const flyLens = useLensFlight();
   const [letterCenters, setLetterCenters] = useState<(number | null)[]>(() => [...PLACEHOLDER].map(() => null));
   const inputRef = useRef<TextInput>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -241,40 +237,26 @@ export function TopCorners({ top, onHome }: { top: number; onHome: () => void })
 
   const matches = useMemo(() => (index && query.trim() ? matchSearch(index, query) : null), [index, query]);
 
-  // The glyph flies into the tapped result and the page opens out of its lens (LensFlight). Where its
-  // lens is now: the glyph sits at the open bar's left end, turned GLYPH_TURN_DEG, and the Material
-  // glyph's lens is 2.5 px up-left of its centre, its handle pointing down-right (45°) before the turn.
+  // A tapped result opens its page at once (no flight): the search closes and the page is there
   const pick = useCallback(
-    (result: SearchResult, rect: Rect) => {
-      const turn = (GLYPH_TURN_DEG * Math.PI) / 180;
-      const lensOffset = { x: -2.5 * Math.cos(turn) + 2.5 * Math.sin(turn), y: -2.5 * Math.sin(turn) - 2.5 * Math.cos(turn) };
-      // The plant's request starts now, during the zoom: its page then opens with the data already in
+    (result: SearchResult) => {
+      // The page shows what the result knows while the rest loads
       if (result.type === 'plant') prefetchPlant(result.item.id);
-      // The page that opens shows what the result knows while the rest loads
       rememberPreview(result);
-      flyLens({
-        glyph: { x: space.md + CONTROL / 2 + lensOffset.x, y: top + CONTROL / 2 + lensOffset.y },
-        handleAngle: 45 + GLYPH_TURN_DEG,
-        rect,
-        front: <ResultRowContent result={result} />,
-        preview: <LensPreview result={result} />,
-        onLanded: () => {
-          if (result.type === 'plant')
-            router.push({ pathname: '/plants/[id]', params: { id: String(result.item.id), via: 'search' } });
-          else router.push({ pathname: '/wiki/[id]', params: { id: String(result.item.id), via: 'search' } });
-        },
-      });
       close(true);
+      if (result.type === 'plant')
+        router.push({ pathname: '/plants/[id]', params: { id: String(result.item.id), via: 'search' } });
+      else router.push({ pathname: '/wiki/[id]', params: { id: String(result.item.id), via: 'search' } });
     },
-    [close, flyLens, top],
+    [close],
   );
 
-  // Enter opens the first result shown (an article first on the Encyclopedia's pages), growing from the bar
+  // Enter opens the first result shown (an article first on the Encyclopedia's pages)
   const submit = () => {
     const plant: SearchResult | null = matches?.plants[0] ? { type: 'plant', item: matches.plants[0] } : null;
     const blog: SearchResult | null = matches?.blogs[0] ? { type: 'blog', item: matches.blogs[0] } : null;
     const first = pathname.startsWith('/wiki') ? (blog ?? plant) : (plant ?? blog);
-    if (first) pick(first, { left: screenWidth - space.md - openWidth, top, width: openWidth, height: CONTROL });
+    if (first) pick(first);
   };
 
   // Each letter's reveal window, from where it sits in the open bar

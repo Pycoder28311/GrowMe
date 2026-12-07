@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, Keyframe, LinearTransition } from 'react-native-reanimated';
 
@@ -17,7 +16,6 @@ import {
   RESULT_EXIT_SCALE,
   RESULT_MOVE_EASING,
   RESULT_MOVE_MS,
-  type Rect,
 } from '@/config/search-motion';
 import type { SearchMatches } from '@/lib/search-match';
 import { colors, radius, shadow, space } from '@/theme';
@@ -34,19 +32,12 @@ const exit = new Keyframe({
 }).duration(RESULT_EXIT_MS);
 const move = LinearTransition.duration(RESULT_MOVE_MS).easing(Easing.bezier(...RESULT_MOVE_EASING));
 
-/** One result: tapping it hands its place on screen to the flight */
-function Row({ result, onPick }: { result: SearchResult; onPick: (result: SearchResult, rect: Rect) => void }) {
-  const ref = useRef<View>(null);
+/** One result: a tap opens its page at once */
+function Row({ result, onPick }: { result: SearchResult; onPick: (result: SearchResult) => void }) {
   return (
     <Animated.View entering={enter} exiting={exit} layout={move}>
-      <PressableScale
-        accessibilityRole="link"
-        accessibilityLabel={result.item.name}
-        pressedScale={0.98}
-        onPress={() =>
-          ref.current?.measureInWindow((left, top, width, height) => onPick(result, { left, top, width, height }))
-        }>
-        <View ref={ref} collapsable={false} style={styles.card}>
+      <PressableScale accessibilityRole="link" accessibilityLabel={result.item.name} pressedScale={0.98} onPress={() => onPick(result)}>
+        <View style={styles.card}>
           <ResultRowContent result={result} />
         </View>
       </PressableScale>
@@ -59,7 +50,7 @@ function Group(props: {
   label: string;
   empty: string;
   results: SearchResult[];
-  onPick: (result: SearchResult, rect: Rect) => void;
+  onPick: (result: SearchResult) => void;
   /** Not the first list: a bigger gap above its header */
   later?: boolean;
 }) {
@@ -94,7 +85,7 @@ export function SearchResults(props: {
   loading: boolean;
   error: boolean;
   onRetry: () => void;
-  onPick: (result: SearchResult, rect: Rect) => void;
+  onPick: (result: SearchResult) => void;
   maxHeight: number;
   /** «Άρθρα» above «Φυτά» (on the Encyclopedia's pages) */
   blogsFirst?: boolean;

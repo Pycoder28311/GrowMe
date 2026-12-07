@@ -21,12 +21,13 @@ const TAB_ROUTES = {
 } as const satisfies Record<NavId, string>;
 
 // A plant or an article slides up from the bottom over the page it was opened from (and back down when
-// closed); from the search it only fades, as its result already grew over the screen. Pages fade into each
-// other. Chosen here, from the route, so it is known before the page is drawn.
+// closed); from the search it is there at once. Pages fade into each other. Chosen here, from the route,
+// so it is known before the page is drawn.
 const animationFor = (route: { name: string; params?: object }) => {
   const opensFromBelow = route.name.startsWith('plants/') || route.name.startsWith('wiki/[id]');
   const via = (route.params as { via?: string } | undefined)?.via;
-  return opensFromBelow && via !== 'search' ? 'slide_from_bottom' : 'fade';
+  if (opensFromBelow && via === 'search') return 'none';
+  return opensFromBelow ? 'slide_from_bottom' : 'fade';
 };
 
 // Which bottom tab a page belongs to

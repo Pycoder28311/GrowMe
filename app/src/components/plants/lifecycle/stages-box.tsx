@@ -1,9 +1,11 @@
 import { durationLabel, type Lifecycle } from '@growme/shared';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/app-text';
+import { Icon } from '@/components/ui/icon';
+import { LinkedText } from '@/components/ui/linked-text';
 import { LongLeafOutlineShape, PaperGrain } from '@/components/ui/flower-shapes';
 import { tabDef } from '@/config/plant-page';
 import { botanical, radius, serif, smallCaps, space, tileGrain, tileShadowStyle, tileTone } from '@/theme';
@@ -24,15 +26,24 @@ const SHADOW_ROOM = 12;
 const resized = (to: number, reduced: boolean) => (reduced ? to : withTiming(to, RESIZE));
 
 /**
- * One stage: a dot in its group's colour, its title in the serif and its time in a small solid pill (`pill`, over
- * the leaf), then the start of its text. A line above it, except the first, stops short of the leaf.
+ * One stage: a dot in its group's colour, its title in the serif, its time in a small solid pill (`pill`, over
+ * the leaf) and a «⋮» button, then the start of its text. A tap on the stage (or on «⋮») opens its whole text
+ * in place, with its blog links; again closes it (the box grows and shrinks with it). A line above it, except
+ * the first, stops short of the leaf.
  */
 function StageRow({ stage, first, color, pill }: { stage: Lifecycle; first: boolean; color: string; pill: string }) {
+  const [open, setOpen] = useState(false);
   const duration = durationLabel(stage.duration);
   const line = firstLine(stage.content);
+  const toggle = () => setOpen((was) => !was);
 
   return (
-    <View style={styles.row}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityHint={open ? 'Κλείνει το κείμενο' : 'Δείχνει όλο το κείμενο'}
+      onPress={toggle}
+      style={styles.row}>
       {!first && <View style={styles.divider} />}
       <View style={styles.titleRow}>
         <View style={[styles.dot, { backgroundColor: color }]} />
@@ -46,13 +57,28 @@ function StageRow({ stage, first, color, pill }: { stage: Lifecycle; first: bool
             </AppText>
           </View>
         )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={open ? `${stage.title}: λιγότερα` : `${stage.title}: όλο το κείμενο`}
+          accessibilityState={{ expanded: open }}
+          onPress={toggle}
+          hitSlop={space.sm}
+          style={({ pressed }) => [styles.more, (pressed || open) && styles.moreOn]}>
+          <Icon name="moreVertical" size={18} color={botanical.inkMuted} style={Platform.OS === 'ios' ? styles.upright : undefined} />
+        </Pressable>
       </View>
-      {line !== '' && (
-        <AppText color={botanical.inkMuted} numberOfLines={2} style={styles.line}>
-          {line}
-        </AppText>
+      {open ? (
+        <LinkedText color={botanical.inkMuted} style={styles.line}>
+          {stage.content}
+        </LinkedText>
+      ) : (
+        line !== '' && (
+          <AppText color={botanical.inkMuted} numberOfLines={2} style={styles.line}>
+            {line}
+          </AppText>
+        )
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -188,5 +214,20 @@ const styles = StyleSheet.create({
   line: {
     fontSize: 15,
     lineHeight: 21,
+  },
+  // «⋮»: round, a soft background while pressed or while its text is open
+  more: {
+    width: 28,
+    height: 28,
+    marginRight: -space.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
+  moreOn: {
+    backgroundColor: botanical.lineSoft,
+  },
+  upright: {
+    transform: [{ rotate: '90deg' }],
   },
 });
