@@ -56,9 +56,9 @@ export function AppShell({ children, activeNavId, onNavigate, signedIn, hideSign
           <PageHeaderSlot top={cornerTop} side={space.md + size.touch + space.sm} height={size.touch} />
           {showTitle && (
             <View pointerEvents="none" style={[styles.title, { top: cornerTop }]}>
-              {/* The same outlined name as the home page's, small */}
+              {/* The same outlined name as the home page's, small, on two rows (Grow / Here) */}
               <OutlinedText size="big" bold color={colors.primary} outline={2} style={styles.titleText}>
-                {APP_NAME}
+                {APP_NAME.replace(' ', '\n')}
               </OutlinedText>
             </View>
           )}
@@ -79,7 +79,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   titleText: {
-    lineHeight: 30,
+    fontSize: 23,
+    lineHeight: 22,
   },
   root: {
     flex: 1,

@@ -27,7 +27,7 @@ const resized = (to: number, reduced: boolean) => (reduced ? to : withTiming(to,
 
 /**
  * One stage: a dot in its group's colour, its title in the serif, its time in a small solid pill (`pill`, over
- * the leaf) and a «⋮» button, then the start of its text. A tap on the stage (or on «⋮») opens its whole text
+ * the leaf) and a «⋮» mark, then the start of its text. A tap on the stage (its «⋮» is only a mark) opens its whole text
  * in place, with its blog links; again closes it (the box grows and shrinks with it). A line above it, except
  * the first, stops short of the leaf.
  */
@@ -57,15 +57,10 @@ function StageRow({ stage, first, color, pill }: { stage: Lifecycle; first: bool
             </AppText>
           </View>
         )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={open ? `${stage.title}: λιγότερα` : `${stage.title}: όλο το κείμενο`}
-          accessibilityState={{ expanded: open }}
-          onPress={toggle}
-          hitSlop={space.sm}
-          style={({ pressed }) => [styles.more, (pressed || open) && styles.moreOn]}>
+        {/* Only a mark: the whole row is the button (a button inside a button is invalid on the web), a tap on it reaches the row */}
+        <View style={[styles.more, open && styles.moreOn]}>
           <Icon name="moreVertical" size={18} color={botanical.inkMuted} style={Platform.OS === 'ios' ? styles.upright : undefined} />
-        </Pressable>
+        </View>
       </View>
       {open ? (
         <LinkedText color={botanical.inkMuted} style={styles.line}>

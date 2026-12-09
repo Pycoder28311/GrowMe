@@ -1,3 +1,4 @@
+import { Image, type ImageSource } from 'expo-image';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -6,7 +7,9 @@ import { raisedTile, tileIcon } from '@/components/ui/styles';
 import { alpha, colors, iconSize } from '@/theme';
 
 type IconButtonProps = {
-  icon: IconName;
+  icon?: IconName;
+  /** A picture in place of the icon (e.g. the app's logo), tinted like an icon */
+  image?: ImageSource | number;
   /** Read by screen readers (the button shows only an icon) */
   label: string;
   onPress?: () => void;
@@ -14,7 +17,7 @@ type IconButtonProps = {
 };
 
 /** Square white tile with an icon (the corner buttons) */
-export function IconButton({ icon, label, onPress, style }: IconButtonProps) {
+export function IconButton({ icon, image, label, onPress, style }: IconButtonProps) {
   return (
     <PressableScale
       accessibilityRole="button"
@@ -22,12 +25,21 @@ export function IconButton({ icon, label, onPress, style }: IconButtonProps) {
       onPress={onPress}
       pressedScale={0.94}
       style={[raisedTile, styles.button, style]}>
-      <Icon name={icon} size={iconSize.big} color={colors.ink} style={tileIcon} />
+      {image != null ? (
+        <Image source={image} tintColor={colors.ink} contentFit="contain" style={styles.image} />
+      ) : (
+        icon && <Icon name={icon} size={iconSize.big} color={colors.ink} style={tileIcon} />
+      )}
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
+  // A little bigger than an icon: the logo's thin strokes need the room
+  image: {
+    width: iconSize.big * 1.15,
+    height: iconSize.big * 1.15,
+  },
   button: {
     alignItems: 'center',
     justifyContent: 'center',

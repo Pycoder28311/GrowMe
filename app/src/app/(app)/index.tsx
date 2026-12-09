@@ -6,6 +6,7 @@ import Animated, {
   Easing,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -18,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AskCard } from '@/components/home/ask-card';
 import { FollowUs } from '@/components/home/follow-us';
 import { ActionButton, ActionButtonText } from '@/components/ui/action-button';
-import { AppTitle } from '@/components/ui/app-title';
+import { AppTitle, TITLE_LINE } from '@/components/ui/app-title';
 import { GlassText } from '@/components/ui/glass-text';
 import { Icon } from '@/components/ui/icon';
 import { APP_TAGLINE } from '@/config/app';
@@ -37,7 +38,7 @@ const HERO_DISTANCE = 0.7;
 // other page shows it), over this share of a screen height of scrolling, shrinking to the same size
 const TITLE_DISTANCE = 0.32;
 const TITLE_FONT = 56;
-const NAV_TITLE_FONT = 24;
+const NAV_TITLE_FONT = 23;
 
 // How many times the chevron nudges before it rests (an endless loop would redraw the screen on every frame)
 const NUDGES = 5;
@@ -117,22 +118,32 @@ export default function HomeScreen() {
 
   // Scrolling slides the title from its place in the hero to the right of the leaf button; scrolling back
   // slides it home. Its place depends only on how far along it is, so once there it stays perfectly still.
+  // How far along the slide is (0 at home, 1 beside the leaf), eased: starts and settles very gently
+  const titleProgress = useDerivedValue(() => {
+    if (viewport === 0) return 0;
+    const t = Math.min(1, Math.max(0, scrollY.get() / (viewport * TITLE_DISTANCE)));
+    return t * t * t * (t * (t * 6 - 15) + 10); // smootherstep
+  });
+
+  // On the way the title turns from one row into two (its second word drops under the first, see AppTitle).
+  // The layer is the one-row title's size and scales round its middle, so its corner is placed from that.
   const titleStyle = useAnimatedStyle(() => {
     const start = titleStart.get();
     if (viewport === 0 || start.width === 0) return { opacity: 0 };
-    const t = Math.min(1, Math.max(0, scrollY.get() / (viewport * TITLE_DISTANCE)));
-    const e = t * t * t * (t * (t * 6 - 15) + 10); // smootherstep: starts and settles very gently
+    const e = titleProgress.get();
     const shrink = NAV_TITLE_FONT / TITLE_FONT;
-    const startX = start.left + start.width / 2;
-    const startY = start.top + start.height / 2;
-    const endX = space.md + size.touch + space.sm + (start.width * shrink) / 2;
-    const endY = insets.top + space.md + size.touch / 2 - pageTop.get();
+    const scale = 1 - (1 - shrink) * e;
+    // Where the layer's top-left corner is at the start (its place) and at the end (right of the leaf, two rows centred on it)
+    const endLeft = space.md + size.touch + space.sm;
+    const endTop = insets.top + space.md + (size.touch - 2 * TITLE_LINE * shrink) / 2 - pageTop.get();
+    const left = start.left + (endLeft - start.left) * e;
+    const top = start.top + (endTop - start.top) * e;
     return {
       opacity: 1,
       transform: [
-        { translateX: start.left + (endX - startX) * e },
-        { translateY: start.top + (endY - startY) * e },
-        { scale: 1 - (1 - shrink) * e },
+        { translateX: left - (start.width * (1 - scale)) / 2 },
+        { translateY: top - (start.height * (1 - scale)) / 2 },
+        { scale },
       ],
     };
   });
@@ -178,7 +189,7 @@ export default function HomeScreen() {
 
       {/* Slides up and left to sit next to the leaf button as the page scrolls */}
       <Animated.View pointerEvents="none" style={[styles.title, titleStyle]}>
-        <AppTitle />
+        <AppTitle progress={titleProgress} />
       </Animated.View>
     </View>
   );

@@ -21,8 +21,5 @@ export const NAV_ITEMS: { id: NavId; label: string; icon: IconName; tapAnimation
   { id: 'profile', label: 'Προφίλ', icon: 'profile', tapAnimation: 'hop' },
 ];
 
-// "Ακολούθησέ μας" on the home page. Placeholders: replace with the app's real pages.
-export const SOCIAL_LINKS = [
-  { label: 'Facebook', url: 'https://www.facebook.com' },
-  { label: 'Instagram', url: 'https://www.instagram.com' },
-];
+// "Ακολούθησέ μας" on the home page: only Instagram
+export const SOCIAL_LINKS = [{ label: 'Instagram', url: 'https://www.instagram.com/growhere1212/' }];

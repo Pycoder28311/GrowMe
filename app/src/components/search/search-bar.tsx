@@ -301,7 +301,7 @@ export function TopCorners({ top, onHome }: { top: number; onHome: () => void })
         <Pressable accessibilityLabel="Κλείσιμο αναζήτησης" style={StyleSheet.absoluteFill} onPress={() => close()} />
       </Animated.View>
 
-      <IconButton icon="leaf" label="Αρχική" onPress={onHome} style={[styles.corner, { top, left: space.md }]} />
+      <IconButton image={require('@/assets/images/logo.png')} label="Αρχική" onPress={onHome} style={[styles.corner, { top, left: space.md }]} />
 
       {showResults && (
         <View style={[styles.panel, { top: panelTop }]}>

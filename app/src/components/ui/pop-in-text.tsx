@@ -71,12 +71,12 @@ function Letter({ letter, index, size, bold, color, letterStyle, outline }: Lett
 
 type PopInTextProps = Omit<LetterProps, 'letter' | 'index'> & { text: string };
 
-/** Text whose letters pop in one after another, left to right, in one row, when it first appears */
-export function PopInText({ text, ...letterProps }: PopInTextProps) {
+/** Text whose letters pop in one after another, left to right, in one row, when it first appears (firstIndex: how many letters came before it, for a second row) */
+export function PopInText({ text, firstIndex = 0, ...letterProps }: PopInTextProps & { firstIndex?: number }) {
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={text} style={styles.row}>
       {Array.from(text).map((letter, index) => (
-        <Letter key={index} letter={letter} index={index} {...letterProps} />
+        <Letter key={index} letter={letter} index={firstIndex + index} {...letterProps} />
       ))}
     </View>
   );
