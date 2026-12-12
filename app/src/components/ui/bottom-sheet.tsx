@@ -60,6 +60,8 @@ export function BottomSheet({
   const offset = useSharedValue(height);
   const dragStart = useSharedValue(0);
   const [footerHeight, setFooterHeight] = useState(0);
+  // The header's height, so the scroll area can be exactly the part of the sheet that is on screen
+  const headerHeight = useSharedValue(0);
 
   useEffect(() => {
     offset.set(withTiming(initialSnap === 'full' ? 0 : halfOffset, SETTLE));
@@ -103,6 +105,11 @@ export function BottomSheet({
     opacity: Math.min(1, Math.max(0, 1 - offset.value / height)),
   }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
+  // Half open, the sheet's lower part is below the screen: the scroll area only takes the part that is
+  // on screen, so its content can always scroll all the way into view
+  const contentStyle = useAnimatedStyle(() => ({
+    height: Math.max(0, height - Math.max(0, offset.value) - headerHeight.value),
+  }));
   // The footer stays pinned to the screen bottom between full and half open, and only follows the
   // sheet once it is dragged further down towards closing (or while it opens and closes)
   const footerStyle = useAnimatedStyle(() => ({
@@ -120,7 +127,7 @@ export function BottomSheet({
 
         <Animated.View accessibilityViewIsModal style={[styles.sheet, { height }, sheetStyle]}>
           <GestureDetector gesture={drag}>
-            <View style={styles.header}>
+            <View style={styles.header} onLayout={(event) => headerHeight.set(event.nativeEvent.layout.height)}>
               <View style={styles.handle} />
               {/* Equal side columns keep the title centred while giving the action its own space */}
               <View style={styles.titleRow}>
@@ -133,12 +140,14 @@ export function BottomSheet({
             </View>
           </GestureDetector>
 
-          <ScrollView
-            style={styles.content}
-            // Leave room so the last content can scroll clear of the pinned footer
-            contentContainerStyle={{ paddingBottom: (footer ? footerHeight + space.md : bottomPadding) + contentBottomInset }}>
-            {children}
-          </ScrollView>
+          <Animated.View style={contentStyle}>
+            <ScrollView
+              style={styles.content}
+              // Leave room so the last content can scroll clear of the pinned footer
+              contentContainerStyle={{ paddingBottom: (footer ? footerHeight + space.md : bottomPadding) + contentBottomInset }}>
+              {children}
+            </ScrollView>
+          </Animated.View>
         </Animated.View>
 
         {footer && (
